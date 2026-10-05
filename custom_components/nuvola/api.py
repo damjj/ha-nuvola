@@ -556,28 +556,40 @@ class NuvolaAPI:
         return values
 
     async def bulletin_documents(self, student_id, board_id):
-        """Return bulletin-board documents, with fallbacks for Nuvola response variants."""
+        """Return all documents from one digital bulletin board.
+
+        Nuvola reports the total in ``count`` but may return only the default
+        page when a small ``limit`` is supplied.  We deliberately use a large
+        request limit and include the attachment field.  The response is
+        accepted in both the normal ``data`` envelope and the legacy Italian
+        ``valori`` envelope.
+        """
         path = f"/api-studente/v1/bacheche-digitali/{board_id}/documenti"
-        fields = (
-            "id,adesioneRichiesta,dataScadenzaAdesione,metadata{isRead},"
-            "oggetto,nomeVoceTitolario,dataPubblicazione,dataArchiviazione,note,"
-            "numeroRegistro,dataNumeroRegistro"
-        )
         attempts = [
+            # The web UI can return the complete objects, including allegati,
+            # when fields are not restricted.
             {
-                "contextAlunno": student_id, "fields": fields, "metadata": "count",
-                "limit": 25, "orderBy[id]": "desc", "enumSerializationMethod": "object",
+                "contextAlunno": student_id,
+                "limit": 1000,
+                "orderBy[id]": "desc",
+                "enumSerializationMethod": "object",
+            },
+            # Explicit fields as a fallback.  Keep allegati in the requested
+            # field set so attachment information is not silently discarded.
+            {
+                "contextAlunno": student_id,
+                "fields": (
+                    "id,adesioneRichiesta,dataScadenzaAdesione,metadata{isRead},"
+                    "oggetto,nomeVoceTitolario,dataPubblicazione,dataArchiviazione,note,"
+                    "numeroRegistro,dataNumeroRegistro,allegati"
+                ),
+                "limit": 1000,
+                "orderBy[id]": "desc",
+                "enumSerializationMethod": "object",
             },
             {
-                "contextAlunno": student_id, "fields": fields, "limit": 1000,
-                "orderBy[id]": "desc", "enumSerializationMethod": "object",
-            },
-            {
-                "contextAlunno": student_id, "limit": 1000,
-                "orderBy[id]": "desc", "enumSerializationMethod": "object",
-            },
-            {
-                "contextAlunno": student_id, "limit": 1000,
+                "contextAlunno": student_id,
+                "limit": 1000,
                 "orderBy[id]": "desc",
             },
         ]
@@ -585,24 +597,33 @@ class NuvolaAPI:
         for n, params in enumerate(attempts, 1):
             data = await self._json(path, params=params)
             last_data = data
-            values = self._extract_list(data, ("valori", "data", "documenti", "documents", "items"))
+            values = self._extract_list(
+                data, ("valori", "data", "documenti", "documents", "items")
+            )
             count = data.get("count") if isinstance(data, dict) else None
-            _LOGGER.warning(
-                "[0.9.1] CIRCOLARI attempt=%d count=%s extracted=%d keys=%s",
+            _LOGGER.debug(
+                "[0.9.2] CIRCOLARI attempt=%d count=%s extracted=%d keys=%s",
                 n, count, len(values), sorted(data.keys()) if isinstance(data, dict) else [],
             )
             if values:
-                attachments_total = sum(len(v.get("allegati") or []) for v in values if isinstance(v, dict))
-                _LOGGER.warning(
-                    "[0.9.1] CIRCOLARI OK: board_id=%s documents=%d attachments=%d first_keys=%s",
-                    board_id, len(values), attachments_total,
-                    sorted(values[0].keys()) if isinstance(values[0], dict) else [],
+                attachments_total = sum(
+                    len(v.get("allegati") or []) for v in values if isinstance(v, dict)
                 )
+                if isinstance(count, int) and count > len(values):
+                    _LOGGER.warning(
+                        "[0.9.2] CIRCOLARI incomplete: Nuvola reports %d documents but returned %d",
+                        count, len(values),
+                    )
+                else:
+                    _LOGGER.debug(
+                        "[0.9.2] CIRCOLARI OK: board_id=%s documents=%d attachments=%d",
+                        board_id, len(values), attachments_total,
+                    )
                 return values
         count = last_data.get("count") if isinstance(last_data, dict) else None
         _LOGGER.error(
-            "[0.9.1] CIRCOLARI: Nuvola returned count=%s but no document list after %d request variants",
-            count, len(attempts),
+            "[0.9.2] CIRCOLARI unavailable: Nuvola returned count=%s but no document list",
+            count,
         )
         return []
 
@@ -679,10 +700,10 @@ class NuvolaAPI:
         )
 
     async def fetch_all(self):
-        _LOGGER.warning("[0.9.1] fetch_all: START")
+        _LOGGER.debug("[0.9.2] fetch_all: START")
         students = await self.students()
-        _LOGGER.warning(
-            "[0.9.1] fetch_all: students result count=%d first_keys=%s",
+        _LOGGER.debug(
+            "[0.9.2] fetch_all: students result count=%d first_keys=%s",
             len(students) if isinstance(students, list) else -1,
             sorted(students[0].keys()) if students and isinstance(students[0], dict) else [],
         )
@@ -701,12 +722,12 @@ class NuvolaAPI:
         }
 
         if not students:
-            _LOGGER.error("[0.9.1] fetch_all: ZERO STUDENTS -> all sensors will remain 0")
+            _LOGGER.error("[0.9.2] fetch_all: ZERO STUDENTS -> all sensors will remain 0")
             return result
 
         sid = students[0].get("id") or students[0].get("id_alunno")
         if sid is None:
-            _LOGGER.error("[0.9.1] fetch_all: student found but no id/id_alunno field -> all child API calls skipped")
+            _LOGGER.error("[0.9.2] fetch_all: student found but no id/id_alunno field -> all child API calls skipped")
             return result
 
         result["student"] = students[0]
@@ -743,7 +764,7 @@ class NuvolaAPI:
         try:
             result["homework"] = await self.homework(sid)
         except Exception as err:
-            _LOGGER.debug("[0.9.1] homework unavailable: %s", err)
+            _LOGGER.debug("[0.9.2] homework unavailable: %s", err)
 
         try:
             boards = await self.digital_boards(sid)
@@ -766,7 +787,7 @@ class NuvolaAPI:
                 result["bulletin_documents"] = documents
                 result["circolari_documents"] = documents
                 _LOGGER.warning(
-                    "[0.8.5 DIAG] CIRCOLARI: board_id=%s documents=%d",
+                    "[0.9.2] CIRCOLARI: board_id=%s documents=%d",
                     board_id,
                     len(documents),
                 )
@@ -777,8 +798,8 @@ class NuvolaAPI:
             result["bulletin_documents"] = []
             result["circolari_documents"] = []
 
-        _LOGGER.warning(
-            "[0.9.1] fetch_all: END students=%d periods=%d grades_type=%s absences_type=%s notes_type=%s homework=%d boards=%d bulletin=%d circolari=%s",
+        _LOGGER.debug(
+            "[0.9.2] fetch_all: END students=%d periods=%d grades_type=%s absences_type=%s notes_type=%s homework=%d boards=%d bulletin=%d circolari=%s",
             len(result.get("students", [])),
             len(result.get("periods", [])),
             type(result.get("grades")).__name__,
