@@ -204,7 +204,7 @@ class NuvolaAPI:
             login_body = await self._text(r, 20000)
             final_url = str(r.url)
             _LOGGER.debug(
-                "[0.9.3] Nuvola OIDC Keycloak login page: HTTP %s final_url=%s type=%s title=%s diagnostics=%s",
+                "[0.9.4] Nuvola OIDC Keycloak login page: HTTP %s final_url=%s type=%s title=%s diagnostics=%s",
                 r.status,
                 self._safe_url(final_url),
                 r.headers.get("Content-Type"),
@@ -301,7 +301,7 @@ class NuvolaAPI:
             has_full_action = {"session_code", "execution", "client_id", "tab_id"}.issubset(set(action_query_keys))
 
             _LOGGER.debug(
-                "[0.9.3] Nuvola OIDC Keycloak form: action=%s input_names=%s username_field=%s password_field_present=%s parser_form=%s candidates=%d page_has_session_code=%s",
+                "[0.9.4] Nuvola OIDC Keycloak form: action=%s input_names=%s username_field=%s password_field_present=%s parser_form=%s candidates=%d page_has_session_code=%s",
                 self._safe_url(action_url),
                 input_names,
                 username_name,
@@ -311,7 +311,7 @@ class NuvolaAPI:
                 page_has_session_code if not form_action else False,
             )
             _LOGGER.debug(
-                "[0.9.3] Nuvola OIDC Keycloak action query keys: %s full_session_action=%s",
+                "[0.9.4] Nuvola OIDC Keycloak action query keys: %s full_session_action=%s",
                 action_query_keys,
                 has_full_action,
             )
@@ -336,7 +336,7 @@ class NuvolaAPI:
             post_body = await self._text(r, 8000)
             final_url = str(r.url)
             _LOGGER.debug(
-                "[0.9.3] Nuvola OIDC credential submit: HTTP %s final_url=%s type=%s title=%s cookies=%s",
+                "[0.9.4] Nuvola OIDC credential submit: HTTP %s final_url=%s type=%s title=%s cookies=%s",
                 r.status,
                 self._safe_url(final_url),
                 r.headers.get("Content-Type"),
@@ -375,7 +375,7 @@ class NuvolaAPI:
             area_body = await self._text(r, 6000)
             final_url = str(r.url)
             _LOGGER.debug(
-                "[0.9.3] Nuvola OIDC /area-tutore: HTTP %s final_url=%s type=%s title=%s cookies=%s",
+                "[0.9.4] Nuvola OIDC /area-tutore: HTTP %s final_url=%s type=%s title=%s cookies=%s",
                 r.status,
                 self._safe_url(final_url),
                 r.headers.get("Content-Type"),
@@ -399,7 +399,7 @@ class NuvolaAPI:
             body = await self._text(r, 8000)
             final_url = str(r.url)
             _LOGGER.debug(
-                "[0.9.3] Nuvola OIDC login-from-web: HTTP %s final_url=%s type=%s title=%s",
+                "[0.9.4] Nuvola OIDC login-from-web: HTTP %s final_url=%s type=%s title=%s",
                 r.status,
                 self._safe_url(final_url),
                 r.headers.get("Content-Type"),
@@ -479,7 +479,7 @@ class NuvolaAPI:
             ) as r:
                 body = await self._text(r, 12000)
                 _LOGGER.debug(
-                    "[0.9.3] API request: path=%s attempt=%d HTTP=%s content_type=%s body_preview=%r",
+                    "[0.9.4] API request: path=%s attempt=%d HTTP=%s content_type=%s body_preview=%r",
                     path, attempt + 1, r.status, r.headers.get("Content-Type"), body[:500],
                 )
 
@@ -502,7 +502,7 @@ class NuvolaAPI:
                         continue
 
                     _LOGGER.error(
-                        "[0.9.3] Nuvola API failed after token handling: path=%s HTTP=%s body=%r",
+                        "[0.9.4] Nuvola API failed after token handling: path=%s HTTP=%s body=%r",
                         path, r.status, body[:1500],
                     )
                     raise NuvolaAuthError(
@@ -511,7 +511,7 @@ class NuvolaAPI:
 
                 if r.status >= 400:
                     _LOGGER.error(
-                        "[0.9.3] Nuvola API failed after token handling: path=%s HTTP=%s body=%r",
+                        "[0.9.4] Nuvola API failed after token handling: path=%s HTTP=%s body=%r",
                         path, r.status, body[:1500],
                     )
                     raise NuvolaAuthError(f"API Nuvola {path} HTTP {r.status}")
@@ -524,7 +524,7 @@ class NuvolaAPI:
                         shape = f"dict(keys={sorted(str(k) for k in data.keys())[:30]})"
                     else:
                         shape = type(data).__name__
-                    _LOGGER.debug("[0.9.3] API JSON parsed: path=%s shape=%s", path, shape)
+                    _LOGGER.debug("[0.9.4] API JSON parsed: path=%s shape=%s", path, shape)
                     return data
                 except json.JSONDecodeError as err:
                     raise NuvolaAuthError(
@@ -554,11 +554,11 @@ class NuvolaAPI:
                 key = value.get("id") if isinstance(value, dict) else repr(value)
                 if key not in seen:
                     seen.add(key); all_values.append(value); added += 1
-            _LOGGER.debug("[0.9.3] BACHECHE page offset=%d returned=%d total=%s accumulated=%d", offset, len(values), total, len(all_values))
+            _LOGGER.debug("[0.9.4] BACHECHE page offset=%d returned=%d total=%s accumulated=%d", offset, len(values), total, len(all_values))
             if not values or added == 0 or (total is not None and len(all_values) >= total) or len(values) < page_size:
                 break
             offset += len(values)
-        _LOGGER.debug("[0.9.3] BACHECHE OK: total=%s extracted=%d", total, len(all_values))
+        _LOGGER.debug("[0.9.4] BACHECHE OK: total=%s extracted=%d", total, len(all_values))
         return all_values
 
     async def bulletin_documents(self, student_id, board_id):
@@ -590,15 +590,15 @@ class NuvolaAPI:
                 if key not in seen_ids:
                     seen_ids.add(key); all_values.append(value); added += 1
             attachments = sum(len(v.get("allegati") or []) for v in values if isinstance(v, dict))
-            _LOGGER.debug("[0.9.3] CIRCOLARI page offset=%d returned=%d added=%d total=%s accumulated=%d attachments=%d", offset, len(values), added, total, len(all_values), attachments)
+            _LOGGER.debug("[0.9.4] CIRCOLARI page offset=%d returned=%d added=%d total=%s accumulated=%d attachments=%d", offset, len(values), added, total, len(all_values), attachments)
             if not values or added == 0 or (total is not None and len(all_values) >= total) or len(values) < page_size:
                 break
             offset += len(values)
         attachments_total = sum(len(v.get("allegati") or []) for v in all_values if isinstance(v, dict))
         if total is not None and len(all_values) < total:
-            _LOGGER.error("[0.9.3] CIRCOLARI incomplete: Nuvola reports %d documents but %d were retrieved", total, len(all_values))
+            _LOGGER.error("[0.9.4] CIRCOLARI incomplete: Nuvola reports %d documents but %d were retrieved", total, len(all_values))
         else:
-            _LOGGER.debug("[0.9.3] CIRCOLARI OK: board_id=%s documents=%d total=%s attachments=%d", board_id, len(all_values), total, attachments_total)
+            _LOGGER.debug("[0.9.4] CIRCOLARI OK: board_id=%s documents=%d total=%s attachments=%d", board_id, len(all_values), total, attachments_total)
         return all_values
 
     @staticmethod
@@ -628,7 +628,7 @@ class NuvolaAPI:
             ("valori", "alunni", "students", "data", "items"),
         )
         _LOGGER.debug(
-            "[0.9.3] students: extracted %d records from response",
+            "[0.9.4] students: extracted %d records from response",
             len(values),
         )
         return values
@@ -647,7 +647,7 @@ class NuvolaAPI:
             ("valori", "frazioni_temporali", "periodi", "data", "items"),
         )
         _LOGGER.debug(
-            "[0.9.3] periods: extracted %d records",
+            "[0.9.4] periods: extracted %d records",
             len(values),
         )
         return values
@@ -667,6 +667,12 @@ class NuvolaAPI:
             f"/api-studente/v1/alunno/{student_id}/note"
         )
 
+    async def payments(self, student_id):
+        """Return payment records exposed by the Nuvola tutor API."""
+        return await self._json(
+            f"/api-studente/v1/alunno/{student_id}/pagamenti"
+        )
+
     async def homework(self, student_id, when=None):
         when = when or date.today().isoformat()
         return await self._json(
@@ -674,10 +680,10 @@ class NuvolaAPI:
         )
 
     async def fetch_all(self):
-        _LOGGER.debug("[0.9.3] fetch_all: START")
+        _LOGGER.debug("[0.9.4] fetch_all: START")
         students = await self.students()
         _LOGGER.debug(
-            "[0.9.3] fetch_all: students result count=%d first_keys=%s",
+            "[0.9.4] fetch_all: students result count=%d first_keys=%s",
             len(students) if isinstance(students, list) else -1,
             sorted(students[0].keys()) if students and isinstance(students[0], dict) else [],
         )
@@ -688,6 +694,7 @@ class NuvolaAPI:
             "grades": [],
             "absences": [],
             "notes": {},
+            "payments": {},
             "homework": [],
             "bulletin_boards": [],
             "circolari_board": None,
@@ -696,12 +703,12 @@ class NuvolaAPI:
         }
 
         if not students:
-            _LOGGER.error("[0.9.3] fetch_all: ZERO STUDENTS -> all sensors will remain 0")
+            _LOGGER.error("[0.9.4] fetch_all: ZERO STUDENTS -> all sensors will remain 0")
             return result
 
         sid = students[0].get("id") or students[0].get("id_alunno")
         if sid is None:
-            _LOGGER.error("[0.9.3] fetch_all: student found but no id/id_alunno field -> all child API calls skipped")
+            _LOGGER.error("[0.9.4] fetch_all: student found but no id/id_alunno field -> all child API calls skipped")
             return result
 
         result["student"] = students[0]
@@ -710,7 +717,7 @@ class NuvolaAPI:
             periods = await self.periods(sid)
             result["periods"] = periods if isinstance(periods, list) else []
         except Exception as err:
-            _LOGGER.warning("[0.9.3] periods unavailable: %s", err)
+            _LOGGER.warning("[0.9.4] periods unavailable: %s", err)
 
         if result["periods"]:
             first = result["periods"][-1]
@@ -723,17 +730,22 @@ class NuvolaAPI:
                 try:
                     result["grades"] = await self.grades(sid, pid)
                 except Exception as err:
-                    _LOGGER.warning("[0.9.3] grades unavailable: %s", err)
+                    _LOGGER.warning("[0.9.4] grades unavailable: %s", err)
 
         try:
             result["absences"] = await self.absences(sid)
         except Exception as err:
-            _LOGGER.warning("[0.9.3] absences unavailable: %s", err)
+            _LOGGER.warning("[0.9.4] absences unavailable: %s", err)
 
         try:
             result["notes"] = await self.notes(sid)
         except Exception as err:
-            _LOGGER.warning("[0.9.3] notes unavailable: %s", err)
+            _LOGGER.warning("[0.9.4] notes unavailable: %s", err)
+
+        try:
+            result["payments"] = await self.payments(sid)
+        except Exception as err:
+            _LOGGER.warning("[0.9.4] payments unavailable: %s", err)
 
         # The current Nuvola tutor API does not expose the legacy homework endpoint.
         result["homework"] = []
@@ -759,19 +771,19 @@ class NuvolaAPI:
                 result["bulletin_documents"] = documents
                 result["circolari_documents"] = documents
                 _LOGGER.debug(
-                    "[0.9.3] CIRCOLARI: board_id=%s documents=%d",
+                    "[0.9.4] CIRCOLARI: board_id=%s documents=%d",
                     board_id,
                     len(documents),
                 )
             else:
-                _LOGGER.warning("[0.9.3] CIRCOLARI board not found")
+                _LOGGER.warning("[0.9.4] CIRCOLARI board not found")
         except Exception as err:
-            _LOGGER.warning("[0.9.3] bulletin area unavailable: %s", err)
+            _LOGGER.warning("[0.9.4] bulletin area unavailable: %s", err)
             result["bulletin_documents"] = []
             result["circolari_documents"] = []
 
         _LOGGER.debug(
-            "[0.9.3] fetch_all: END students=%d periods=%d grades_type=%s absences_type=%s notes_type=%s homework=%d boards=%d bulletin=%d circolari=%s",
+            "[0.9.4] fetch_all: END students=%d periods=%d grades_type=%s absences_type=%s notes_type=%s homework=%d boards=%d bulletin=%d circolari=%s",
             len(result.get("students", [])),
             len(result.get("periods", [])),
             type(result.get("grades")).__name__,

@@ -20,6 +20,7 @@ async def async_setup_entry(
         NuvolaAbsencesSensor(coordinator, entry),
         NuvolaHomeworkSensor(coordinator, entry),
         NuvolaNotesSensor(coordinator, entry),
+        NuvolaPaymentsSensor(coordinator, entry),
         NuvolaBulletinSensor(coordinator, entry),
         NuvolaBoardsSensor(coordinator, entry),
         NuvolaCircolariSensor(coordinator, entry),
@@ -100,6 +101,43 @@ class NuvolaNotesSensor(BaseNuvolaSensor, SensorEntity):
         if isinstance(data, dict):
             return sum(len(v) for v in data.values() if isinstance(v, list))
         return len(data) if isinstance(data, list) else 0
+
+
+class NuvolaPaymentsSensor(BaseNuvolaSensor, SensorEntity):
+    """Expose payment records available in the Nuvola tutor area."""
+
+    def __init__(self, coordinator, entry):
+        super().__init__(coordinator, entry, "payments", "Pagamenti")
+
+    @staticmethod
+    def _records(data):
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict):
+            for key in ("valori", "data", "pagamenti", "payments", "items"):
+                value = data.get(key)
+                if isinstance(value, list):
+                    return value
+        return []
+
+    @property
+    def native_value(self):
+        return len(self._records(self.coordinator.data.get("payments")))
+
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data.get("payments") or {}
+        records = self._records(data)
+        attrs = {
+            "numero_pagamenti": len(records),
+            "pagamenti": records,
+        }
+        # Preserve top-level metadata returned by the API, when present.
+        if isinstance(data, dict):
+            for key in ("count", "paginatore", "opzioni"):
+                if key in data:
+                    attrs[key] = data[key]
+        return attrs
 
 
 class NuvolaBulletinSensor(BaseNuvolaSensor, SensorEntity):
