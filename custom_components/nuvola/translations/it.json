@@ -3,12 +3,19 @@
     "step": {
       "user": {
         "title": "Nuvola Registro Elettronico",
-        "description": "Inserisci le credenziali utilizzate per accedere a Nuvola."
+        "description": "Per username/password compila i due campi relativi. Per SPID/CIE completa prima l’accesso nel browser e incolla nel campo Cookie di sessione il solo valore del cookie “nuvola”. Non incollare l’intera intestazione Cookie.",
+        "data": {
+          "username": "Nome utente",
+          "password": "Password",
+          "session_cookie": "Cookie di sessione Nuvola (SPID/CIE)"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Autenticazione Nuvola rifiutata. Controlla le credenziali o il metodo di accesso richiesto dall'account.",
-      "unknown": "Errore imprevisto durante la configurazione."
+      "invalid_auth": "Autenticazione Nuvola non riuscita. Verifica le credenziali oppure aggiorna il cookie di sessione SPID/CIE.",
+      "unknown": "Errore imprevisto durante la configurazione.",
+      "choose_one_auth_method": "Usa username/password oppure il cookie SPID/CIE, non entrambi.",
+      "missing_credentials": "Inserisci username e password oppure il cookie di sessione SPID/CIE."
     }
   }
 }

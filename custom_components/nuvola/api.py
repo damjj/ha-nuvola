@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qsl, urlencode, urlunparse
 
 import aiohttp
+from yarl import URL
 
 from .const import AUTH_HOST, BASE_URL, USER_AGENT
 
@@ -40,9 +41,15 @@ class _FormParser(HTMLParser):
 
 
 class NuvolaAPI:
-    def __init__(self, username: str, password: str):
+    def __init__(self, username: str | None = None, password: str | None = None, session_cookie: str | None = None):
         self.username = username
         self.password = password
+        # Optional browser session cookie for interactive SPID/CIE login.
+        self.session_cookie = (session_cookie or "").strip()
+        if self.session_cookie.startswith("nuvola="):
+            self.session_cookie = self.session_cookie[len("nuvola="):]
+        if ";" in self.session_cookie or "\n" in self.session_cookie or "\r" in self.session_cookie:
+            raise ValueError("Inserire esclusivamente il valore del cookie nuvola, senza altri cookie")
         self.token = None
         self.session = None
         self.student = None
@@ -58,6 +65,11 @@ class NuvolaAPI:
                     "Accept-Language": "it-IT,it;q=0.9,en;q=0.7",
                 },
             )
+            if self.session_cookie:
+                # Install the browser cookie only for Nuvola's HTTPS origin.
+                self.session.cookie_jar.update_cookies(
+                    {"nuvola": self.session_cookie}, response_url=URL(BASE_URL)
+                )
         return self.session
 
     @staticmethod
@@ -152,6 +164,24 @@ class NuvolaAPI:
         token used by the student API.
         """
         s = await self._session()
+
+        # SPID/CIE is completed interactively in the user's browser. In this
+        # mode HA receives the resulting Nuvola web-session cookie and uses
+        # the same login-from-web exchange as the standard login flow.
+        if self.session_cookie:
+            async with s.get(
+                BASE_URL + "/area-tutore",
+                allow_redirects=True,
+                headers={"Referer": BASE_URL + "/", "Accept": "text/html,application/xhtml+xml,*/*;q=0.8"},
+            ) as r:
+                area_body = await self._text(r, 6000)
+                final_url = str(r.url)
+                if r.status >= 400 or AUTH_HOST in urlparse(final_url).netloc.lower() or final_url.rstrip("/").endswith("/login"):
+                    raise NuvolaAuthError(
+                        "Cookie di sessione Nuvola non valido o scaduto. Ripetere l'accesso SPID/CIE e aggiornare il cookie nella configurazione."
+                    )
+            await self._exchange_api_token()
+            return
 
         # 1. Start the same authentication flow used by the Nuvola web UI.
         async with s.get(
@@ -388,6 +418,11 @@ class NuvolaAPI:
                 )
 
         # 5. Convert the authenticated web session into the API JWT.
+        await self._exchange_api_token()
+
+    async def _exchange_api_token(self):
+        """Exchange the authenticated Nuvola web session for its API JWT."""
+        s = await self._session()
         async with s.get(
             BASE_URL + "/api-studente/v1/login-from-web",
             allow_redirects=True,
@@ -399,7 +434,7 @@ class NuvolaAPI:
             body = await self._text(r, 8000)
             final_url = str(r.url)
             _LOGGER.debug(
-                "[0.9.4] Nuvola OIDC login-from-web: HTTP %s final_url=%s type=%s title=%s",
+                "Nuvola login-from-web: HTTP %s final_url=%s type=%s title=%s",
                 r.status,
                 self._safe_url(final_url),
                 r.headers.get("Content-Type"),
@@ -408,32 +443,26 @@ class NuvolaAPI:
 
             if AUTH_HOST in urlparse(final_url).netloc.lower() or final_url.rstrip("/").endswith("/login"):
                 raise NuvolaAuthError(
-                    "La sessione OIDC Nuvola non è stata convertita in sessione API"
+                    "La sessione web Nuvola non è stata convertita in sessione API"
                 )
             if r.status >= 400:
                 raise NuvolaAuthError(f"login-from-web HTTP {r.status}")
             if not body.strip():
                 raise NuvolaAuthError(
-                    "login-from-web ha restituito una risposta vuota; "
-                    "la sessione web non ha prodotto un token API."
+                    "login-from-web ha restituito una risposta vuota; la sessione web non ha prodotto un token API."
                 )
-
             try:
                 data = json.loads(body)
             except json.JSONDecodeError as err:
                 raise NuvolaAuthError(
-                    "login-from-web non ha restituito JSON dopo il login OIDC"
+                    "login-from-web non ha restituito JSON dopo l'autenticazione"
                 ) from err
-
             if isinstance(data, dict):
                 self.token = data.get("token") or data.get("access_token")
             elif isinstance(data, str):
                 self.token = data
-
             if not self.token:
-                raise NuvolaAuthError(
-                    "login-from-web non ha restituito un token API."
-                )
+                raise NuvolaAuthError("login-from-web non ha restituito un token API.")
 
     async def _refresh_api_token(self):
         """Refresh the API token using the authenticated Nuvola web session."""

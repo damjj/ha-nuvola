@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import NuvolaAPI, NuvolaAuthError
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import CONF_SESSION_COOKIE, DEFAULT_SCAN_INTERVAL, DOMAIN
 
 PLATFORMS = ["sensor"]
 
@@ -19,8 +19,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api = NuvolaAPI(
-        entry.data[CONF_USERNAME],
-        entry.data[CONF_PASSWORD],
+        username=entry.data.get(CONF_USERNAME),
+        password=entry.data.get(CONF_PASSWORD),
+        session_cookie=entry.data.get(CONF_SESSION_COOKIE),
     )
 
     async def async_update_data():

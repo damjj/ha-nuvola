@@ -1,50 +1,24 @@
-# Nuvola Registro Elettronico — Home Assistant
+# Nuvola Registro Elettronico – Home Assistant
 
-Custom integration for Nuvola Registro Elettronico (Madisoft).
+Integrazione custom non ufficiale per Nuvola Madisoft.
 
-## Version 0.8.0
+## Versione 0.9.5
 
-Complete package containing:
+Questa versione mantiene gli endpoint, la logica di lettura, i sensori e il supporto pagamenti della 0.9.4. Aggiunge una seconda modalità di autenticazione per account che richiedono SPID/CIE: il login viene completato nel browser e Home Assistant utilizza il cookie di sessione Nuvola per ottenere il token API tramite `login-from-web`.
 
-- Home Assistant config flow
-- Current Nuvola authentication-service/OIDC attempt
-- Session cookie handling
-- API bearer-token handling
-- Student discovery
-- Periods
-- Grades
-- Absences
-- Notes
-- Homework
-- Coordinator-based polling
-- Nuvola bulletin-board monitoring
-- Latest bulletin entry, read status and attachment metadata
-- Sensors for student/grade/absence/homework/note/bulletin counts
-- Italian and English translations
-- HACS metadata
+### Autenticazione username/password
+Compilare i campi Nome utente e Password. Il flusso preesistente resta disponibile.
 
-The official Madisoft API documentation confirms that API requests require a token obtained from the authentication service. The student API endpoints used by this integration are based on the documented/reverse-engineered Nuvola student API used by existing open-source clients.
+### Autenticazione SPID/CIE
+1. Accedere a Nuvola nel browser tramite SPID/CIE.
+2. In Firefox aprire Strumenti sviluppatore → Rete e selezionare una richiesta verso `nuvola.madisoft.it` successiva al login.
+3. Nelle intestazioni della richiesta individuare `Cookie` e copiare esclusivamente il valore associato a `nuvola` (non il testo `Cookie:`, non altri cookie).
+4. In Home Assistant configurare l'integrazione lasciando vuoti username e password e incollando il valore nel campo Cookie di sessione.
 
-### Security
+Il cookie è una credenziale equivalente a una sessione autenticata: conservarlo segreto e non condividerlo. Se la sessione web scade, sarà necessario rifare SPID/CIE e aggiornare il cookie nella configurazione. Il token API viene invece riottenuto automaticamente finché la sessione web resta valida.
 
-Passwords and bearer tokens are never written to the Home Assistant log.
+### Limiti e test
+La modalità SPID/CIE usa un cookie fornito manualmente: questa versione non esegue il login interattivo SPID/CIE direttamente da Home Assistant e non aggira eventuali scadenze/revoche della sessione. Il codice è stato verificato staticamente e compilato; non è stato possibile testare l'accesso con l'account Nuvola dell'utente.
 
-### Known limitation
-
-SPID/CIE/MFA/CAPTCHA or another fully interactive identity-provider flow cannot be completed automatically by a background Home Assistant integration. Normal username/password authentication can be attempted when Nuvola exposes that form through its current authentication service.
-
-### Installation
-
-Copy the `custom_components/nuvola` directory from this ZIP into `/config/custom_components/`, replacing the files of the previous version, then restart Home Assistant.
-
-### Debug
-
-For diagnostics add:
-
-```yaml
-logger:
-  logs:
-    custom_components.nuvola: debug
-```
-
-Then restart Home Assistant and repeat the integration setup. The log records HTTP status, redirect hosts and safe response snippets, never passwords or tokens.
+## Installazione manuale
+Copiare `custom_components/nuvola` in `/config/custom_components/nuvola/` e riavviare Home Assistant. Conservare prima una copia della cartella attuale per il rollback.

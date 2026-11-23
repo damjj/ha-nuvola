@@ -2,13 +2,20 @@
   "config": {
     "step": {
       "user": {
-        "title": "Nuvola Registro Elettronico",
-        "description": "Enter the credentials used to access Nuvola."
+        "title": "Nuvola Electronic Register",
+        "description": "For username/password, fill in both fields. For SPID/CIE, complete sign-in in your browser first and paste only the value of the “nuvola” session cookie. Do not paste the full Cookie header.",
+        "data": {
+          "username": "Username",
+          "password": "Password",
+          "session_cookie": "Nuvola session cookie (SPID/CIE)"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Nuvola authentication was rejected. Check the credentials or authentication method required by the account.",
-      "unknown": "Unexpected error while configuring the integration."
+      "invalid_auth": "Nuvola authentication failed. Check credentials or update the SPID/CIE session cookie.",
+      "unknown": "Unexpected error during setup.",
+      "choose_one_auth_method": "Use username/password or the SPID/CIE cookie, not both.",
+      "missing_credentials": "Enter username and password or the SPID/CIE session cookie."
     }
   }
 }
